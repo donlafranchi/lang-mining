@@ -36,3 +36,11 @@ export function explainSettingsError(message: string): string | null {
   }
   return null;
 }
+
+/** Word notifications need migration 0013. Says so when a column is missing, otherwise returns null. */
+export function explainWordPushError(message: string): string | null {
+  if (/word_push_|last_pushed_at/i.test(message) && /(does not exist|schema cache|could not find)/i.test(message)) {
+    return "Word notifications need a one-time database update. Run supabase/migrations/0013_word_notifications.sql in the Supabase SQL Editor, then try again.";
+  }
+  return null;
+}

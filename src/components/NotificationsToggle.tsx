@@ -10,8 +10,8 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** Turns "tell me when a lesson is ready" on or off for this phone. The permission prompt has to come from this tap. */
-export function NotificationsToggle(props: { publicKey: string | null; initiallyOn: boolean }) {
+/** Turns notifications on or off for this phone, and words through the day on or off for this person. The permission prompt has to come from this tap. */
+export function NotificationsToggle(props: { publicKey: string | null; initiallyOn: boolean; wordsInitiallyOn: boolean }) {
   // null while rendering on the server, then whether this browser can do push at all.
   const supported = useSyncExternalStore(
     () => () => undefined,
@@ -19,6 +19,7 @@ export function NotificationsToggle(props: { publicKey: string | null; initially
     () => null,
   );
   const [on, setOn] = useState(props.initiallyOn);
+  const [words, setWords] = useState(props.wordsInitiallyOn);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -73,6 +74,26 @@ export function NotificationsToggle(props: { publicKey: string | null; initially
     setBusy(false);
   }
 
+  async function toggleWords() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/push/words", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ on: !words, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        setWords(!words);
+        setMessage(words ? "Words are off." : "Words are on. The next one comes within 80 minutes, between 8am and 8pm.");
+      } else setMessage(data.error ?? "Something went wrong.");
+    } catch {
+      setMessage("Could not reach the server. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
   async function toggle() {
     setBusy(true);
     setMessage("");
@@ -95,6 +116,14 @@ export function NotificationsToggle(props: { publicKey: string | null; initially
           <button type="button" onClick={() => void toggle()} disabled={busy || supported === null}>
             {on ? "Turn off notifications" : "Turn on notifications"}
           </button>
+          {on && (
+            <>
+              <p className="muted">Words from your study list, about 10 a day from 8am to 8pm. Tap one to write it.</p>
+              <button type="button" onClick={() => void toggleWords()} disabled={busy}>
+                {words ? "Turn off words through the day" : "Send me words through the day"}
+              </button>
+            </>
+          )}
           {on && (
             <button type="button" className="btn secondary" onClick={() => void sendTest()} disabled={busy}>
               Send me a test in 15 seconds

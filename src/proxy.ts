@@ -24,7 +24,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except static assets, the login page and endpoint, and what an installed app needs before anyone has
-    // signed in: the service worker, the offline page and the icons. None of them holds private data.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|apple-icon.png|sw.js|offline|login|api/login|signup|api/signup).*)",
+    // signed in: the service worker, the offline page and the icons. None of them holds private data. The timer routes
+    // under api/cron check CRON_SECRET themselves.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|apple-icon.png|sw.js|offline|login|api/login|signup|api/signup|api/cron/).*)",
   ],
 };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WritePractice } from "@/components/WritePractice";
 import { requireUser } from "@/lib/auth";
-import { listDeck, QUIZ_SIZE, type DeckItem } from "@/lib/deck";
+import { getCard, listDeck, QUIZ_SIZE, type DeckItem } from "@/lib/deck";
 import { LANGUAGES } from "@/lib/languages";
 import { preferredLanguage } from "@/lib/language-pref";
 
@@ -25,7 +25,14 @@ export default async function WritePage(props: PageProps<"/study/write">) {
   let cards: DeckItem[] = [];
   let setupError = "";
   try {
-    cards = pick(await listDeck(user.id, language), QUIZ_SIZE);
+    // A tapped word notification names its card, which goes first.
+    const [asked, deck] = await Promise.all([
+      typeof sp.card === "string" ? getCard(user.id, sp.card) : null,
+      listDeck(user.id, language),
+    ]);
+    const first = asked?.language === language ? asked : null;
+    cards = pick(deck.filter((c) => c.id !== first?.id), QUIZ_SIZE - (first ? 1 : 0));
+    if (first) cards.unshift(first);
   } catch (err) {
     setupError =
       err instanceof Error ? err.message : "Could not load your words.";
@@ -64,7 +71,7 @@ export default async function WritePage(props: PageProps<"/study/write">) {
             Copy each word with your finger or a stylus. Nothing is graded.
           </p>
           <WritePractice
-            key={language}
+            key={`${language}-${sp.card ?? ""}`}
             cards={cards.map((c) => ({ id: c.id, payload: c.payload }))}
             language={language}
           />

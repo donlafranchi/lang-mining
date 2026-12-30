@@ -14,12 +14,13 @@ describe("passcode gate matcher", () => {
     "/favicon.ico",
     "/login",
     "/api/login",
+    "/api/cron/words",
     "/_next/static/chunks/a.js",
   ])("lets %s through without the passcode", (path) => {
     expect(gated.test(path)).toBe(false);
   });
 
-  it.each(["/", "/deck", "/quiz", "/admin", "/api/admin/users", "/api/logout", "/sessions/3f2b8c1e-9a4d-4e7b-8c5a-1d2e3f4a5b6c", "/api/sessions", "/api/deck", "/api/deck/abc/review"])(
+  it.each(["/", "/deck", "/quiz", "/admin", "/api/admin/users", "/api/logout", "/sessions/3f2b8c1e-9a4d-4e7b-8c5a-1d2e3f4a5b6c", "/api/sessions", "/api/deck", "/api/deck/abc/review", "/api/push/words"])(
     "still gates %s",
     (path) => {
       expect(gated.test(path)).toBe(true);

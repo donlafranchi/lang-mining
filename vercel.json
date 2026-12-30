@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "word-notifications": {
+      "schedule": "*/10 * * * *",
+      "path": "/api/cron/words",
+      "requestMethod": "GET"
+    }
+  }
+}

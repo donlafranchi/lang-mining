@@ -5,7 +5,8 @@ import * as webpush from "web-push";
 import { db } from "./supabase";
 
 export type StoredSubscription = { endpoint: string; p256dh: string; auth: string };
-export type PushPayload = { title: string; body: string; url: string };
+/** `badge: false` leaves the red number on the app icon alone. */
+export type PushPayload = { title: string; body: string; url: string; badge?: boolean };
 export type Sender = (sub: StoredSubscription, payload: PushPayload) => Promise<void>;
 
 /** A subscription as the browser gives it, or null when it is not one. Only https endpoints are kept. */
@@ -69,7 +70,7 @@ export async function hasSubscription(userId: string): Promise<boolean> {
 }
 
 /** Sends one notification to every phone a person has turned notifications on for. Never throws. */
-export async function notifyUser(userId: string, payload: PushPayload): Promise<void> {
+export async function notifyUser(userId: string, payload: PushPayload, ttlSeconds = 60 * 60 * 24): Promise<void> {
   try {
     const vapid = vapidFromEnv();
     if (!vapid) return;
@@ -78,7 +79,7 @@ export async function notifyUser(userId: string, payload: PushPayload): Promise<
     const gone = await sendToAll(rows as StoredSubscription[], payload, async (s, p) => {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p), {
         vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
-        TTL: 60 * 60 * 24,
+        TTL: ttlSeconds,
       });
     });
     if (gone.length > 0) await db().from("push_subscriptions").delete().in("endpoint", gone);
