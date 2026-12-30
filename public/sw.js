@@ -96,7 +96,7 @@ self.addEventListener("fetch", (event) => {
   // Everything else (the API, page data requests) goes straight to the network, untouched.
 });
 
-// Push: a lesson finished. The server sends { title, body, url }; tapping the notification opens that lesson.
+// Push: a lesson finished, or a word to learn. The server sends { title, body, url, badge }; tapping opens the url.
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -105,8 +105,8 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = data.title || "Lesson ready";
-  // The red number on the app icon: one per notification that has not been opened yet.
-  const badge = self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge(1).catch(() => undefined) : Promise.resolve();
+  // The red number on the app icon: set until the app is opened. Words leave it alone, or it would always be on.
+  const badge = data.badge !== false && self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge(1).catch(() => undefined) : Promise.resolve();
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(title, {

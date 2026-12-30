@@ -7,6 +7,7 @@ import { UnderlineToggle } from "@/components/UnderlineToggle";
 import { requireUser } from "@/lib/auth";
 import { underlineOn } from "@/lib/underline-pref";
 import { hasSubscription, vapidFromEnv } from "@/lib/push";
+import { wordPushOn } from "@/lib/word-push-store";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,11 @@ export default async function SettingsPage() {
       <SettingsForm helps={user.help} />
       <ThemeToggle />
       <UnderlineToggle initiallyOn={await underlineOn()} />
-      <NotificationsToggle publicKey={vapid?.publicKey ?? null} initiallyOn={vapid ? await hasSubscription(user.id) : false} />
+      <NotificationsToggle
+        publicKey={vapid?.publicKey ?? null}
+        initiallyOn={vapid ? await hasSubscription(user.id) : false}
+        wordsInitiallyOn={vapid ? await wordPushOn(user.id) : false}
+      />
       {user.isAdmin && <PeopleAdmin me={user} />}
     </main>
   );

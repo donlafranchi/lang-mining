@@ -2,6 +2,7 @@ import { explainDeckError, explainUsersError } from "./db-errors";
 import type { DeckPayload } from "./deck-payload";
 import { deckKey, uniqueByKey } from "./deck-payload";
 import { MAX_SAVE_BATCH } from "./deck-limits";
+import { isUuid } from "./ids";
 import { resolveLanguage, type Language } from "./languages";
 import { schedule, type Rating } from "./srs";
 import { db } from "./supabase";
@@ -104,6 +105,14 @@ export async function listDeck(userId: string, language: Language, limit = 500):
     .limit(limit);
   if (error) fail("Could not load the deck", error.message);
   return (data ?? []).map(toItem);
+}
+
+/** One of this person's cards, or null when it is not theirs or no longer exists. */
+export async function getCard(userId: string, id: string): Promise<DeckItem | null> {
+  if (!isUuid(id)) return null;
+  const { data, error } = await db().from("deck_items").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (error) fail("Could not load the card", error.message);
+  return data ? toItem(data) : null;
 }
 
 /** Every saved word key for this person and language, for progress counts. */

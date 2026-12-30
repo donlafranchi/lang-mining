@@ -235,17 +235,19 @@ describe("service worker: push", () => {
     const listeners: Record<string, Listener> = {};
     const showNotification = vi.fn(() => Promise.resolve());
     const openWindow = vi.fn(() => Promise.resolve());
+    const setAppBadge = vi.fn(() => Promise.resolve());
     const self = {
       addEventListener: (t: string, fn: Listener) => {
         listeners[t] = fn;
       },
       location: { origin: ORIGIN },
+      navigator: { setAppBadge },
       registration: { showNotification },
       clients: { claim: () => Promise.resolve(), matchAll: () => Promise.resolve(windows), openWindow },
       skipWaiting: () => Promise.resolve(),
     };
     vm.runInNewContext(source, { self, caches: makeCaches("x", []), fetch: vi.fn(), URL, Promise, Response: { error: () => ({}) } });
-    return { listeners, showNotification, openWindow };
+    return { listeners, showNotification, openWindow, setAppBadge };
   }
 
   it("shows the notification the server sent", async () => {
@@ -254,6 +256,19 @@ describe("service worker: push", () => {
     sw.listeners.push({ data: { json: () => ({ title: "Lesson ready", body: "Mi día", url: "/sessions/abc" }) }, waitUntil: (p: Promise<unknown>) => (pending = p) });
     await pending;
     expect(sw.showNotification).toHaveBeenCalledWith("Lesson ready", expect.objectContaining({ body: "Mi día", data: { url: "/sessions/abc" } }));
+  });
+
+  it("sets the icon's red number for a lesson, but not for a word", async () => {
+    const sw = loadPush();
+    const push = async (payload: object) => {
+      let pending: Promise<unknown> | undefined;
+      sw.listeners.push({ data: { json: () => payload }, waitUntil: (p: Promise<unknown>) => (pending = p) });
+      await pending;
+    };
+    await push({ title: "gato", body: "cat", url: "/", badge: false });
+    expect(sw.setAppBadge).not.toHaveBeenCalled();
+    await push({ title: "Lesson ready", body: "", url: "/" });
+    expect(sw.setAppBadge).toHaveBeenCalledTimes(1);
   });
 
   it("opens the lesson when the notification is tapped", async () => {
